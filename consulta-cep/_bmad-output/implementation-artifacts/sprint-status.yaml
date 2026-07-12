@@ -1,0 +1,58 @@
+# generated: 2026-07-12
+# last_updated: 2026-07-12
+# project: consulta-cep
+# project_key: NOKEY
+# tracking_system: file-system
+# story_location: _bmad-output/implementation-artifacts
+
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic not yet started
+#   - in-progress: Epic actively being worked on
+#   - done: All stories in epic completed
+#
+# Epic Status Transitions:
+#   - backlog → in-progress: Automatically when first story is created (via create-story)
+#   - in-progress → done: Manually when all stories reach 'done' status
+#
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - ready-for-dev: Story file created in stories folder
+#   - in-progress: Developer actively working on implementation
+#   - review: Ready for code review (via Dev's code-review workflow)
+#   - done: Story completed
+#
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - done: Retrospective has been completed
+#
+# Action Item Status:
+#   - open: Committed during a retrospective, not yet addressed
+#   - in-progress: Actively being worked on
+#   - done: Completed
+#
+# WORKFLOW NOTES:
+# ===============
+# - Epic transitions to 'in-progress' automatically when first story is created
+# - Stories can be worked in parallel if team capacity allows
+# - Developer typically creates next story after previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
+# - Retrospective appends its action items to action_items; sprint-status surfaces open ones
+
+generated: "2026-07-12"
+last_updated: "2026-07-12"
+project: "consulta-cep"
+project_key: "NOKEY"
+tracking_system: "file-system"
+story_location: "_bmad-output/implementation-artifacts"
+
+development_status:
+  epic-1: in-progress
+  1-1-setup-de-configuracao-camada-de-rede-bff-api-client-e-utilitarios-de-cep: ready-for-dev
+  1-2-orquestrador-de-estado-reativo-cepservice-com-controle-de-flow-rxjs: backlog
+  1-3-form-de-busca-de-cep-mascara-e-validacao-de-entrada: backlog
+  1-4-painel-de-status-de-consulta-e-exibicao-de-erros-da-api: backlog
+  1-5-exibicao-de-endereco-encontrado-e-detalhes-tecnicos: backlog
+  1-6-estilizacao-premium-glassmorphism-layout-orbit-e-temas-claro-escuro: backlog
+  epic-1-retrospective: optional

@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Consulta CEP — Key Screen</title>
+  <style>
+    /*
+      GOVERNANÇA DESTE MOCK
+      DESIGN.md: Brand & Style; Colors; Typography; Layout & Spacing;
+      Elevation & Depth; Shapes; Components; Do's and Don'ts.
+      EXPERIENCE.md: Information Architecture; Voice and Tone; Component Patterns;
+      State Patterns (Cold / empty, Invalid input, Success); Interaction Primitives;
+      Responsive & Platform; Accessibility Floor; Key Flows UJ-1, passos 1–6.
+      Os spines vencem em caso de conflito com este artefato ilustrativo.
+    */
+
+    :root {
+      color-scheme: light;
+      --canvas: #eaf3ff;
+      --glass: rgba(255, 255, 255, .80);
+      --glass-strong: rgba(255, 255, 255, .91);
+      --border: rgba(255, 255, 255, .90);
+      --ink: #10233d;
+      --muted: #405873;
+      --accent: #0066cc;
+      --accent-ink: #fff;
+      --focus: #004e9e;
+      --success: #087a55;
+      --error: #b42318;
+      --cyan: #47d7ff;
+      --violet: #806bff;
+      --shadow: 0 28px 80px rgba(24, 66, 112, .18), 0 4px 18px rgba(24, 66, 112, .08);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink);
+      background: #d8e7f8;
+    }
+    button, input { font: inherit; }
+    button { cursor: default; }
+
+    .artifact {
+      position: relative;
+      overflow: hidden;
+      min-height: 100vh;
+      padding: 58px 34px 72px;
+      background:
+        radial-gradient(circle at 12% 16%, rgba(71, 215, 255, .36), transparent 29%),
+        radial-gradient(circle at 88% 8%, rgba(128, 107, 255, .28), transparent 31%),
+        linear-gradient(145deg, #edf7ff 0%, #e3edff 48%, #f5f0ff 100%);
+    }
+    .artifact::before,
+    .artifact::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(26px);
+      pointer-events: none;
+    }
+    .artifact::before {
+      width: 390px; height: 390px; left: -160px; top: 38%;
+      background: rgba(71, 215, 255, .17);
+    }
+    .artifact::after {
+      width: 420px; height: 420px; right: -190px; bottom: 2%;
+      background: rgba(128, 107, 255, .16);
+    }
+
+    .sheet-heading {
+      position: relative;
+      z-index: 1;
+      max-width: 1180px;
+      margin: 0 auto 28px;
+    }
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .sheet-heading h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.2;
+      letter-spacing: -.025em;
+    }
+    .sheet-heading p:last-child {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .showcase {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(680px, 1fr) auto;
+      gap: 40px;
+      align-items: start;
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+    .frame-group { min-width: 0; }
+    .caption {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 0 4px 12px;
+    }
+    .caption strong { font-size: 14px; }
+    .caption span { color: var(--muted); font-size: 12px; }
+
+    .browser {
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.9);
+      border-radius: 24px;
+      background: rgba(244, 249, 255, .82);
+      box-shadow: var(--shadow);
+    }
+    .browser-bar {
+      display: flex;
+      align-items: center;
+      height: 42px;
+      padding: 0 16px;
+      background: rgba(255,255,255,.72);
+      border-bottom: 1px solid rgba(91, 122, 154, .12);
+    }
+    .dots { display: flex; gap: 6px; }
+    .dots i { width: 8px; height: 8px; border-radius: 50%; background: #c2cedb; }
+
+    .app-screen {
+      position: relative;
+      overflow: hidden;
+      min-height: 700px;
+      padding: 38px 32px 52px;
+      background:
+        radial-gradient(circle at 12% 20%, rgba(71, 215, 255, .37), transparent 31%),
+        radial-gradient(circle at 88% 10%, rgba(128, 107, 255, .27), transparent 34%),
+        linear-gradient(150deg, #f2f9ff, #e7f0ff 53%, #f2ecff);
+    }
+    .app-screen::before {
+      content: "";
+      position: absolute;
+      width: 360px; height: 360px;
+      right: -210px; bottom: -150px;
+      border-radius: 50%;
+      background: rgba(71, 215, 255, .25);
+      filter: blur(22px);
+    }
+    .app-content { position: relative; max-width: 720px; margin: 0 auto; }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 30px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .brand-symbol {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 34px; height: 34px;
+      border: 1px solid rgba(16, 35, 61, .15);
+      border-radius: 12px;
+      background: rgba(255,255,255,.62);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
+    }
+    .pin {
+      position: relative;
+      width: 13px; height: 16px;
+      border: 2px solid var(--ink);
+      border-radius: 9px 9px 10px 10px;
+      transform: rotate(45deg);
+    }
+    .pin::before, .pin::after {
+      content: ""; position: absolute; height: 1.5px; border-radius: 4px;
+      background: var(--ink); transform: rotate(-45deg);
+    }
+    .pin::before { width: 12px; left: -6px; top: 5px; }
+    .pin::after { width: 9px; left: -5px; top: 9px; }
+
+    .glass {
+      border: 1px solid var(--border);
+      background: var(--glass);
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.75);
+      backdrop-filter: blur(24px) saturate(120%);
+      -webkit-backdrop-filter: blur(24px) saturate(120%);
+    }
+    .search-panel { padding: 30px 32px 32px; border-radius: 32px; }
+    .search-panel h2 {
+      margin: 0 0 9px;
+      font-size: 40px;
+      line-height: 1.1;
+      letter-spacing: -.03em;
+    }
+    .intro { margin: 0 0 26px; color: var(--muted); font-size: 16px; line-height: 1.5; }
+    .label { display: block; margin: 0 0 8px; font-size: 14px; font-weight: 650; }
+    .form-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; }
+    .cep-input {
+      width: 100%; min-height: 52px; padding: 0 16px;
+      color: var(--ink); background: rgba(255,255,255,.68);
+      border: 1px solid rgba(64,88,115,.24); border-radius: 16px;
+      outline: 2px solid transparent; outline-offset: 2px;
+      font-size: 16px; letter-spacing: .02em;
+    }
+    .cep-input::placeholder { color: #71859a; }
+    .primary {
+      min-height: 52px; padding: 0 22px;
+      color: var(--accent-ink); background: var(--accent);
+      border: 0; border-radius: 16px; font-weight: 650;
+      box-shadow: 0 8px 18px rgba(0,102,204,.22);
+    }
+
+    .address-card {
+      margin-top: 18px; padding: 24px;
+      border-radius: 24px;
+      animation: none;
+    }
+    .status-line { display: flex; align-items: center; gap: 8px; margin-bottom: 13px; color: var(--success); font-size: 13px; font-weight: 650; }
+    .check { display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; color: #fff; background: var(--success); font-size: 12px; }
+    .address-card h3 { margin: 0 0 6px; font-size: 21px; line-height: 1.3; letter-spacing: -.015em; }
+    .address-card .address-line { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.55; }
+    .cep-meta { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
+    .actions { display: flex; gap: 10px; margin-top: 21px; padding-top: 18px; border-top: 1px solid rgba(64,88,115,.13); }
+    .secondary {
+      min-height: 44px; padding: 0 15px; border-radius: 16px;
+      border: 1px solid rgba(0,102,204,.18); background: rgba(255,255,255,.55);
+      color: var(--accent); font-weight: 650;
+    }
+    .secondary.neutral { color: var(--ink); border-color: rgba(64,88,115,.17); }
+    .disclosure {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; min-height: 44px; margin-top: 13px; padding: 0 12px;
+      color: var(--muted); background: transparent; border: 0; border-radius: 10px;
+      font-size: 13px; font-weight: 600; text-align: left;
+    }
+    .chevron { font-size: 16px; transform: rotate(90deg); }
+
+    .mobile-stack { display: grid; grid-template-columns: repeat(2, 242px); gap: 18px; }
+    .phone {
+      overflow: hidden; padding: 7px;
+      border: 1px solid rgba(255,255,255,.9); border-radius: 34px;
+      background: rgba(20, 39, 63, .92);
+      box-shadow: var(--shadow);
+    }
+    .phone-screen {
+      position: relative; overflow: hidden; min-height: 524px; padding: 22px 16px 28px;
+      border-radius: 27px;
+      background:
+        radial-gradient(circle at 6% 12%, rgba(71, 215, 255, .43), transparent 31%),
+        radial-gradient(circle at 92% 26%, rgba(128, 107, 255, .28), transparent 34%),
+        linear-gradient(150deg, #f3faff, #e7f0ff 55%, #f5efff);
+    }
+    .phone-screen::before {
+      content: ""; position: absolute; top: 7px; left: 50%; width: 62px; height: 15px;
+      border-radius: 20px; background: rgba(7,17,31,.86); transform: translateX(-50%);
+    }
+    .phone .brand { position: relative; margin: 22px 0 21px; gap: 8px; font-size: 12px; }
+    .phone .brand-symbol { width: 28px; height: 28px; border-radius: 10px; }
+    .phone .pin { transform: scale(.8) rotate(45deg); }
+    .phone .search-panel { position: relative; padding: 22px 20px; border-radius: 24px; }
+    .phone .search-panel h2 { margin-bottom: 8px; font-size: 29px; line-height: 1.15; }
+    .phone .intro { margin-bottom: 19px; font-size: 13px; line-height: 1.45; }
+    .phone .label { font-size: 13px; }
+    .phone .form-row { grid-template-columns: 1fr; gap: 10px; }
+    .phone .cep-input, .phone .primary { min-height: 48px; }
+    .phone .primary { width: 100%; }
+    .field-error {
+      margin: 9px 2px 0; color: var(--error); font-size: 12px; font-weight: 600; line-height: 1.4;
+    }
+    .error-panel {
+      position: relative; margin-top: 12px; padding: 13px 14px;
+      border: 1px solid rgba(180,35,24,.20); border-radius: 16px;
+      background: rgba(255,255,255,.77); color: var(--error);
+      font-size: 12px; font-weight: 600; line-height: 1.45;
+      box-shadow: 0 8px 24px rgba(61,45,74,.07);
+    }
+    .phone-state { margin: 10px 4px 0; color: var(--muted); font-size: 11px; text-align: center; }
+
+    @media (max-width: 1120px) {
+      .showcase { grid-template-columns: 1fr; }
+      .mobile-stack { grid-template-columns: repeat(2, minmax(220px, 280px)); justify-content: center; }
+    }
+    @media (max-width: 760px) {
+      .artifact { padding: 34px 16px 48px; }
+      .browser { display: none; }
+      .frame-group:first-child { display: none; }
+      .mobile-stack { grid-template-columns: 1fr; max-width: 280px; margin: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .glass { background: var(--glass-strong); }
+    }
+  </style>
+</head>
+<body>
+  <main class="artifact">
+    <header class="sheet-heading">
+      <p class="eyebrow">Key screen · Surface Consulta</p>
+      <h1>Consulta CEP</h1>
+      <p>Desktop em sucesso e mobile nos estados inicial e erro de validação.</p>
+    </header>
+
+    <section class="showcase" aria-label="Mockups da surface Consulta">
+      <div class="frame-group">
+        <div class="caption"><strong>Desktop · Sucesso</strong><span>1440 × 900</span></div>
+        <div class="browser">
+          <div class="browser-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span></div>
+          <div class="app-screen">
+            <div class="app-content">
+              <div class="brand">
+                <span class="brand-symbol" aria-hidden="true"><span class="pin"></span></span>
+                <span>Consulta CEP</span>
+              </div>
+
+              <section class="search-panel glass">
+                <h2>Encontre um endereço</h2>
+                <p class="intro">Digite o CEP para consultar os dados do endereço.</p>
+                <label class="label" for="cep-desktop">CEP</label>
+                <div class="form-row">
+                  <input class="cep-input" id="cep-desktop" value="01001-000" readonly aria-label="CEP">
+                  <button class="primary" type="button">Consultar CEP</button>
+                </div>
+              </section>
+
+              <section class="address-card glass" aria-label="Endereço encontrado">
+                <div class="status-line"><span class="check" aria-hidden="true">✓</span> Endereço encontrado</div>
+                <h3>Praça da Sé</h3>
+                <p class="address-line">Sé · São Paulo - SP</p>
+                <p class="cep-meta">CEP 01001-000</p>
+                <div class="actions">
+                  <button class="secondary" type="button">⧉&nbsp; Copiar endereço</button>
+                  <button class="secondary neutral" type="button">Nova consulta</button>
+                </div>
+                <button class="disclosure" type="button" aria-expanded="false">
+                  <span>Detalhes técnicos</span><span class="chevron" aria-hidden="true">›</span>
+                </button>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="frame-group">
+        <div class="caption"><strong>Mobile · Estados essenciais</strong><span>390 × 844</span></div>
+        <div class="mobile-stack">
+          <article class="phone" aria-label="Mobile no estado inicial">
+            <div class="phone-screen">
+              <div class="brand">
+                <span class="brand-symbol" aria-hidden="true"><span class="pin"></span></span>
+                <span>Consulta CEP</span>
+              </div>
+              <section class="search-panel glass">
+                <h2>Encontre um endereço</h2>
+                <p class="intro">Digite o CEP para consultar os dados do endereço.</p>
+                <label class="label" for="cep-mobile-empty">CEP</label>
+                <div class="form-row">
+                  <input class="cep-input" id="cep-mobile-empty" placeholder="00000-000" readonly aria-label="CEP">
+                  <button class="primary" type="button">Consultar CEP</button>
+                </div>
+              </section>
+              <p class="phone-state">Estado inicial</p>
+            </div>
+          </article>
+
+          <article class="phone" aria-label="Mobile com erro de validação">
+            <div class="phone-screen">
+              <div class="brand">
+                <span class="brand-symbol" aria-hidden="true"><span class="pin"></span></span>
+                <span>Consulta CEP</span>
+              </div>
+              <section class="search-panel glass">
+                <h2>Encontre um endereço</h2>
+                <p class="intro">Digite o CEP para consultar os dados do endereço.</p>
+                <label class="label" for="cep-mobile-error">CEP</label>
+                <div class="form-row">
+                  <input class="cep-input" id="cep-mobile-error" value="01001-0" readonly aria-invalid="true" aria-describedby="cep-error">
+                  <button class="primary" type="button">Consultar CEP</button>
+                </div>
+                <p class="field-error" id="cep-error">Digite um CEP com 8 números.</p>
+              </section>
+              <div class="error-panel" role="status">Confira o CEP e tente novamente.</div>
+              <p class="phone-state">Erro de validação · valor preservado</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

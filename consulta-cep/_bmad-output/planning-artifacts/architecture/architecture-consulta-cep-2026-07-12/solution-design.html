@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solution Design — Consulta CEP MVP</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #07111F;
+      --surface: #0e2039;
+      --surface2: #122238;
+      --border: rgba(185, 216, 255, 0.18);
+      --text: #F5F9FF;
+      --text-sec: #B7C8DA;
+      --accent: #6AB8FF;
+      --accent2: #7376FF;
+      --success: #62D7AB;
+      --warn: #FFD36A;
+      --error: #FF9A91;
+      --tag-bg: rgba(106, 184, 255, 0.12);
+      --glass: rgba(18, 34, 56, 0.7);
+      --radius: 14px;
+      --radius-sm: 8px;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Glow background ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 20% 15%, rgba(71, 215, 255, 0.07) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 40% at 80% 80%, rgba(128, 107, 255, 0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 48px 24px 80px; }
+
+    /* ── Header ── */
+    header { margin-bottom: 48px; }
+    .badge {
+      display: inline-block;
+      background: var(--tag-bg);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      margin-bottom: 16px;
+    }
+    h1 { font-size: 36px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+    h1 span { background: linear-gradient(135deg, #6AB8FF, #7376FF); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .subtitle { color: var(--text-sec); margin-top: 10px; font-size: 16px; }
+    .meta { display: flex; gap: 24px; margin-top: 20px; flex-wrap: wrap; }
+    .meta-item { font-size: 13px; color: var(--text-sec); }
+    .meta-item strong { color: var(--accent); font-weight: 600; }
+
+    /* ── Nav pills ── */
+    nav {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 40px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+    nav a {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-sec);
+      text-decoration: none;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    nav a:hover {
+      background: var(--tag-bg);
+      color: var(--accent);
+      border-color: var(--border);
+    }
+
+    /* ── Section ── */
+    section { margin-bottom: 56px; scroll-margin-top: 24px; }
+    h2 {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    h2 .num {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--tag-bg);
+      padding: 2px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.05em;
+    }
+    h3 { font-size: 15px; font-weight: 600; color: var(--accent); margin-bottom: 10px; margin-top: 24px; }
+
+    /* ── Card ── */
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      backdrop-filter: blur(12px);
+      margin-bottom: 16px;
+    }
+    .card p { color: var(--text-sec); font-size: 14px; margin-bottom: 8px; }
+    .card p:last-child { margin-bottom: 0; }
+
+    /* ── AD cards ── */
+    .ad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+    .ad-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      transition: border-color 0.2s;
+    }
+    .ad-card:hover { border-color: var(--accent); }
+    .ad-id {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .ad-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 12px; }
+    .ad-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: flex-start; font-size: 13px; }
+    .ad-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      min-width: 68px;
+      padding-top: 2px;
+    }
+    .ad-label.binds { color: var(--success); }
+    .ad-label.prevents { color: var(--error); }
+    .ad-label.rule { color: var(--accent); }
+    .ad-text { color: var(--text-sec); }
+    .ad-tag {
+      display: inline-block;
+      font-size: 11px;
+      background: rgba(98, 215, 171, 0.12);
+      color: var(--success);
+      border: 1px solid rgba(98, 215, 171, 0.25);
+      border-radius: 4px;
+      padding: 1px 6px;
+      margin: 2px 2px 0 0;
+    }
+
+    /* ── Tables ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead { background: var(--surface2); }
+    th {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-sec);
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(185, 216, 255, 0.07);
+      color: var(--text-sec);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    code {
+      font-family: 'Menlo', 'Consolas', monospace;
+      font-size: 12px;
+      background: rgba(106, 184, 255, 0.1);
+      color: var(--accent);
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+    .tag-pill {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      margin: 2px 2px 0 0;
+    }
+    .tag-pill.fr { background: rgba(106, 184, 255, 0.12); color: var(--accent); border: 1px solid rgba(106, 184, 255, 0.25); }
+    .tag-pill.nfr { background: rgba(115, 118, 255, 0.12); color: var(--accent2); border: 1px solid rgba(115, 118, 255, 0.25); }
+    .tag-pill.ad { background: rgba(98, 215, 171, 0.1); color: var(--success); border: 1px solid rgba(98, 215, 171, 0.2); }
+    .tag-pill.warn { background: rgba(255, 211, 106, 0.1); color: var(--warn); border: 1px solid rgba(255, 211, 106, 0.2); }
+
+    /* ── Diagram container ── */
+    .diagram-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      overflow-x: auto;
+    }
+    .diagram-card .mermaid { text-align: center; }
+
+    /* ── Stack grid ── */
+    .stack-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+    .stack-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+    }
+    .stack-name { font-size: 14px; font-weight: 600; color: var(--text); }
+    .stack-ver { font-size: 12px; color: var(--accent); margin-top: 4px; font-family: monospace; }
+
+    /* ── Tree ── */
+    .tree {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      font-family: 'Menlo', 'Consolas', monospace;
+      font-size: 13px;
+      line-height: 1.8;
+      overflow-x: auto;
+    }
+    .tree .dir { color: var(--accent); font-weight: 600; }
+    .tree .file { color: var(--text-sec); }
+    .tree .comment { color: rgba(185, 216, 255, 0.35); }
+
+    /* ── Deferred ── */
+    .deferred-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .deferred-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid rgba(255, 211, 106, 0.5);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+    }
+    .deferred-title { font-size: 13px; font-weight: 600; color: var(--warn); margin-bottom: 6px; }
+    .deferred-reason { font-size: 12px; color: var(--text-sec); }
+
+    /* ── Assumption banner ── */
+    .assumption {
+      background: rgba(255, 211, 106, 0.07);
+      border: 1px solid rgba(255, 211, 106, 0.2);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--warn);
+      margin-bottom: 12px;
+    }
+    .assumption strong { font-weight: 600; }
+
+    /* ── Footer ── */
+    footer {
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: rgba(185, 216, 255, 0.35);
+      text-align: center;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      h1 { font-size: 26px; }
+      h2 { font-size: 18px; }
+      .wrap { padding: 28px 16px 60px; }
+      .ad-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="badge">Solution Design</div>
+    <h1>Consulta CEP <span>MVP</span></h1>
+    <p class="subtitle">Arquitetura técnica — SPA Angular standalone com consulta de endereço via BFF</p>
+    <div class="meta">
+      <div class="meta-item"><strong>Projeto</strong> consulta-cep</div>
+      <div class="meta-item"><strong>Altitude</strong> Feature (governa épicos)</div>
+      <div class="meta-item"><strong>Paradigma</strong> Reactive Layered Architecture</div>
+      <div class="meta-item"><strong>Status</strong> Final</div>
+      <div class="meta-item"><strong>Data</strong> 2026-07-12</div>
+    </div>
+  </header>
+
+  <!-- NAV -->
+  <nav>
+    <a href="#paradigma">Paradigma</a>
+    <a href="#fluxo">Fluxo de dados</a>
+    <a href="#estado">Máquina de estado</a>
+    <a href="#ads">Decisões (ADs)</a>
+    <a href="#convencoes">Convenções</a>
+    <a href="#stack">Stack</a>
+    <a href="#estrutura">Estrutura</a>
+    <a href="#componentes">Componentes</a>
+    <a href="#mapa">Mapa de capacidades</a>
+    <a href="#deferidos">Deferidos</a>
+  </nav>
+
+  <!-- PARADIGMA -->
+  <section id="paradigma">
+    <h2><span class="num">01</span> Design Paradigma</h2>
+    <div class="card">
+      <p>
+        A aplicação adota a <strong style="color:var(--accent)">Reactive Layered Architecture</strong>:
+        três camadas com sentido de dependência único e bem definido. A infraestrutura é o único ponto de contato
+        com o mundo externo (BFF). A camada de aplicação orquestra o estado reativo. A apresentação é puramente
+        consumidora de signals.
+      </p>
+      <p style="margin-top:12px">
+        Essa escolha — sobre hexagonal ou flat — foi tomada pela escala do MVP: uma única surface, um único BFF,
+        sem múltiplos domínios. O paradigma carrega convenções de nomenclatura, regras de importação e fronteiras
+        de responsabilidade que construtores independentes de qualquer épico podem seguir sem coordenação.
+      </p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Camada</th><th>Papel</th><th>Localização</th></tr></thead>
+        <tbody>
+          <tr><td><strong style="color:var(--accent)">Infrastructure</strong></td><td>Adaptador HTTP, tipos BFF, normalização de CEP</td><td><code>src/app/core/bff/</code></td></tr>
+          <tr><td><strong style="color:var(--accent2)">Application</strong></td><td>Estado <code>QueryState</code>, orquestração, cancelamento via switchMap</td><td><code>src/app/core/cep/</code></td></tr>
+          <tr><td><strong style="color:var(--success)">Presentation</strong></td><td>Componentes Angular standalone, templates, ARIA, estilos</td><td><code>src/app/features/consulta/</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- FLUXO DE DADOS -->
+  <section id="fluxo">
+    <h2><span class="num">02</span> Fluxo de Dados</h2>
+    <div class="diagram-card">
+      <div class="mermaid">
+graph TD
+    U(["Usuário"])
+    CF["CepFormComponent\ndigitar · colar · Enter · botão"]
+    CS["CepService\nsubmit · reset\nsignal QueryState"]
+    CA["CepApiService\nnormalizeCep · validar contrato"]
+    BFF[("BFF\nGET /api/v1/address")]
+    SP["StatusPanelComponent\nidle · loading · erro"]
+    AC["AddressCardComponent\nsucesso · copiar · nova consulta"]
+
+    U -->|"digita CEP"| CF
+    CF -->|"submit(cep)"| CS
+    CS -->|"query(cep)"| CA
+    CA -->|"HTTP GET ?cep=XXXXXXXX"| BFF
+    BFF -->|"200 GetAddressResponse\n400/404/500 NotificationMessagesResponse"| CA
+    CA -->|"Observable AddressData / AppError"| CS
+    CS -->|"signal QueryState"| SP
+    CS -->|"signal QueryState"| AC
+    AC -->|"reset()"| CS
+    SP -->|"feedback visual"| U
+    AC -->|"endereço · copiar"| U
+      </div>
+    </div>
+  </section>
+
+  <!-- MÁQUINA DE ESTADO -->
+  <section id="estado">
+    <h2><span class="num">03</span> Máquina de Estado — <code>QueryState</code></h2>
+    <div class="card">
+      <p>
+        O estado da consulta é uma <strong style="color:var(--accent)">união discriminada</strong> com 5 variantes.
+        Componentes fazem switch exaustivo sobre <code>kind</code> — nunca testam <code>data != null</code> diretamente.
+        Isso torna NFR-5 (contrato inválido ≠ sucesso) estruturalmente impossível de violar.
+      </p>
+    </div>
+    <div class="diagram-card">
+      <div class="mermaid">
+stateDiagram-v2
+    [*] --> idle : inicialização
+    idle --> loading : submit cep valido
+    idle --> error_validation : submit cep invalido
+    error_validation --> loading : submit cep valido
+    loading --> success : HTTP 200 + succeeded true + data valido
+    loading --> error_not_found : HTTP 404
+    loading --> error_service : HTTP 400 ou 500 ou rede ou contrato invalido
+    loading --> loading : nova query cancela anterior via switchMap
+    success --> idle : reset
+    error_not_found --> loading : submit novo cep
+    error_service --> loading : submit retry
+      </div>
+    </div>
+    <div style="margin-top:16px" class="table-wrap">
+      <table>
+        <thead><tr><th>Kind</th><th>Tipo TypeScript</th><th>Gatilho</th></tr></thead>
+        <tbody>
+          <tr><td><code>idle</code></td><td><code>{ kind: 'idle' }</code></td><td>Inicialização ou <code>reset()</code></td></tr>
+          <tr><td><code>loading</code></td><td><code>{ kind: 'loading' }</code></td><td><code>submit()</code> com CEP válido</td></tr>
+          <tr><td><code>success</code></td><td><code>{ kind: 'success'; data: AddressData }</code></td><td>HTTP 200 + contrato válido</td></tr>
+          <tr><td><code>error</code> — validation</td><td><code>{ kind: 'error'; errorKind: 'validation'; message: string }</code></td><td>CEP &lt; 8 dígitos</td></tr>
+          <tr><td><code>error</code> — not-found</td><td><code>{ kind: 'error'; errorKind: 'not-found'; message: string }</code></td><td>HTTP 404</td></tr>
+          <tr><td><code>error</code> — service-failure</td><td><code>{ kind: 'error'; errorKind: 'service-failure'; message: string }</code></td><td>400 / 500 / rede / contrato inválido</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- DECISÕES ARQUITETURAIS -->
+  <section id="ads">
+    <h2><span class="num">04</span> Decisões Arquiteturais (ADs)</h2>
+    <div class="ad-grid">
+
+      <div class="ad-card">
+        <div class="ad-id">AD-1</div>
+        <div class="ad-title">Sentido de dependência entre camadas</div>
+        <div class="ad-row">
+          <div class="ad-label binds">Binds</div>
+          <div class="ad-text">Todos os módulos e serviços</div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-label prevents">Prevents</div>
+          <div class="ad-text">Componente chamando HTTP diretamente; lógica de negócio espalhada</div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-label rule">Rule</div>
+          <div class="ad-text">Presentation → Application → Infrastructure. Infrastructure nunca importa as camadas acima.</div>
+        </div>
+      </div>
+
+      <div class="ad-card">
+        <div class="ad-id">AD-2</div>
+        <div class="ad-title">Estado como união discriminada <code>QueryState</code></div>
+        <div class="ad-row">
+          <div class="ad-label binds">Binds</div>
+          <div class="ad-text"><span class="ad-tag">FR-4</span><span class="ad-tag">FR-5</span><span class="ad-tag">FR-6</span><span class="ad-tag">NFR-5</span></div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-label prevents">Prevents</div>
+          <div class="ad-text">Ambiguidade null/undefined; resposta inválida tratada como sucesso</div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-label rule">Rule</div>
+          <div class="ad-text">Switch exaustivo sobre <code>kind</code>. Nunca testar <code>data != null</code>.</div>
+        </div>
+      </div>
+
+      <div class="ad-card">
+        <div class="ad-id">AD-3</div>
+        <div class="ad-title"><code>switchMap</code> para cancelamento de requisições</div>
+        <div class="ad-row">
+          <div class="ad-label binds">Binds</div>
+          <div class="ad-text"><span class="ad-tag">FR-4</span><span class="ad-tag">NFR-6</span></div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-label prevents">Prevents</div>
+          <div class="ad-text">Resposta obsoleta sobrescrevendo resultado mais recente</div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-label rule">Rule</div>
+          <div class="ad-text"><code>CepService</code> usa Subject + switchMap. Nova query cancela a anterior automaticamente.</div>
+        </div>
+      </div>
+
+      <div class="ad-card">
+        <div class="ad-id">AD-4</div>
+        <div class="ad-title">Normalização de CEP na fronteira de infraestrutura</div>
+        <div class="ad-row">
+          <div class="ad-label binds">Binds</div>
+          <div class="ad-text"><span class="ad-tag">FR-1</span><span class="ad-tag">FR-2</span><span class="ad-tag">FR-3</span><span class="ad-tag">NFR-7</span></div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-label prevents">Prevents</div>
+          <div class="ad-text">CEP mascarado atingir o BFF; lógica de normalização duplicada</div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-label rule">Rule</div>
+          <div class="ad-text"><code>normalizeCep()</code> mora apenas em <code>cep.utils.ts</code>. Adaptador chama antes de montar URL.</div>
+        </div>
+      </div>
+
+      <div class="ad-card">
+        <div class="ad-id">AD-5</div>
+        <div class="ad-title">Validação do contrato BFF no adaptador</div>
+        <div class="ad-row">
+          <div class="ad-label binds">Binds</div>
+          <div class="ad-text"><span class="ad-tag">FR-5</span><span class="ad-tag">NFR-5</span></div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-label prevents">Prevents</div>
+          <div class="ad-text">Resposta parcial ou malformada surfaceada como sucesso</div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-label rule">Rule</div>
+          <div class="ad-text">Sucesso = HTTP 200 E <code>succeeded === true</code> E <code>data.cep</code> presente. Qualquer desvio → service-failure.</div>
+        </div>
+      </div>
+
+      <div class="ad-card">
+        <div class="ad-id">AD-6</div>
+        <div class="ad-title">Bindings ARIA via template Angular</div>
+        <div class="ad-row">
+          <div class="ad-label binds">Binds</div>
+          <div class="ad-text"><span class="ad-tag">NFR-1</span><span class="ad-tag">FR-4</span><span class="ad-tag">FR-6</span></div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-label prevents">Prevents</div>
+          <div class="ad-text">Atributos ARIA escapando do ciclo de detecção de mudanças</div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-label rule">Rule</div>
+          <div class="ad-text"><code>[attr.aria-*]</code> no template. <code>nativeElement</code> só para <code>.focus()</code>.</div>
+        </div>
+      </div>
+
+      <div class="ad-card">
+        <div class="ad-id">AD-7</div>
+        <div class="ad-title"><code>CepService</code> como único dono do estado</div>
+        <div class="ad-row">
+          <div class="ad-label binds">Binds</div>
+          <div class="ad-text"><span class="ad-tag">FR-4</span><span class="ad-tag">FR-5</span><span class="ad-tag">FR-6</span><span class="ad-tag">FR-7</span><span class="ad-tag">FR-8</span></div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-label prevents">Prevents</div>
+          <div class="ad-text">Estado duplicado entre componentes pai/filho; dessincronização</div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-label rule">Rule</div>
+          <div class="ad-text"><code>providedIn: 'root'</code>. Expõe <code>queryState</code>, <code>submit()</code>, <code>reset()</code>. Componentes só lêem signals.</div>
+        </div>
+      </div>
+
+      <div class="ad-card">
+        <div class="ad-id">AD-8</div>
+        <div class="ad-title"><code>provideHttpClient()</code> em <code>ApplicationConfig</code></div>
+        <div class="ad-row">
+          <div class="ad-label binds">Binds</div>
+          <div class="ad-text">Toda a camada de infraestrutura</div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-label prevents">Prevents</div>
+          <div class="ad-text">Múltiplos providers HTTP; conflito de interceptors futuros</div>
+        </div>
+        <div class="ad-row">
+          <div class="ad-label rule">Rule</div>
+          <div class="ad-text">Uma única declaração em <code>app.config.ts</code>. <code>CepApiService</code> injeta via <code>inject(HttpClient)</code>.</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- CONVENÇÕES -->
+  <section id="convencoes">
+    <h2><span class="num">05</span> Convenções de Consistência</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Concern</th><th>Convenção</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Nomenclatura de arquivos</strong></td><td>kebab-case · PascalCase para classes · camelCase para membros</td></tr>
+          <tr><td><strong>Tipos BFF</strong></td><td><code>GetAddressResponse</code>, <code>AddressData</code>, <code>NotificationMessagesResponse</code> — mirror do contrato; nunca renomear campos</td></tr>
+          <tr><td><strong>Tipos de estado</strong></td><td><code>QueryState</code>, <code>ErrorKind</code> — namespace da Application, não da Infrastructure</td></tr>
+          <tr><td><strong>Signals</strong></td><td><code>readonly</code> nas interfaces públicas; só o serviço proprietário cria <code>WritableSignal</code></td></tr>
+          <tr><td><strong>RxJS</strong></td><td><code>takeUntilDestroyed()</code> ou <code>async</code> pipe — sem <code>ngOnDestroy</code> manual para unsubscribe</td></tr>
+          <tr><td><strong>Erros</strong></td><td>Prioridade: <code>errors[0].message</code> → <code>message</code> → fallback local por <code>ErrorKind</code></td></tr>
+          <tr><td><strong>Testes</strong></td><td><code>HttpTestingController</code> para mock de rede; testar transições de <code>QueryState</code>, não DOM</td></tr>
+          <tr><td><strong>SCSS</strong></td><td>Tokens de <code>DESIGN.md</code> → variáveis CSS em <code>styles.scss</code>; nunca hardcodar hex em componentes</td></tr>
+          <tr><td><strong>Formatação</strong></td><td>Prettier: largura 100, aspas simples, parser Angular para templates</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- STACK -->
+  <section id="stack">
+    <h2><span class="num">06</span> Stack</h2>
+    <div class="stack-grid">
+      <div class="stack-card"><div class="stack-name">Node.js</div><div class="stack-ver">v24.18.0</div></div>
+      <div class="stack-card"><div class="stack-name">Angular</div><div class="stack-ver">22.0.6</div></div>
+      <div class="stack-card"><div class="stack-name">TypeScript</div><div class="stack-ver">6.0.3 · ES2022</div></div>
+      <div class="stack-card"><div class="stack-name">RxJS</div><div class="stack-ver">7.8.2</div></div>
+      <div class="stack-card"><div class="stack-name">Vitest</div><div class="stack-ver">4.1.10</div></div>
+      <div class="stack-card"><div class="stack-name">Prettier</div><div class="stack-ver">3.9.5</div></div>
+      <div class="stack-card"><div class="stack-name">SCSS</div><div class="stack-ver">bundled w/ Angular</div></div>
+    </div>
+  </section>
+
+  <!-- ESTRUTURA -->
+  <section id="estrutura">
+    <h2><span class="num">07</span> Structural Seed</h2>
+    <div class="tree">
+<span class="dir">src/</span>
+  <span class="dir">app/</span>
+    <span class="dir">core/</span>
+      <span class="dir">bff/</span>
+        <span class="file">cep-api.service.ts</span>   <span class="comment"># Infrastructure: HttpClient wrapper, normalização, validação de contrato</span>
+        <span class="file">bff.types.ts</span>          <span class="comment"># GetAddressResponse, AddressData, NotificationMessagesResponse</span>
+      <span class="dir">cep/</span>
+        <span class="file">cep.service.ts</span>        <span class="comment"># Application: QueryState signal, submit(), reset(), switchMap stream</span>
+        <span class="file">cep.model.ts</span>          <span class="comment"># QueryState, ErrorKind — tipos da camada de aplicação</span>
+    <span class="dir">features/</span>
+      <span class="dir">consulta/</span>
+        <span class="file">consulta.component.ts</span> <span class="comment"># Presentation root — orquestra sub-componentes</span>
+        <span class="file">consulta.component.html</span>
+        <span class="file">consulta.component.scss</span>
+        <span class="dir">components/</span>
+          <span class="dir">cep-form/</span>           <span class="comment"># Campo CEP + Primary Action</span>
+          <span class="dir">status-panel/</span>       <span class="comment"># Loading, erros inline</span>
+          <span class="dir">address-card/</span>       <span class="comment"># Resultado + Copy + New Query + Technical Details</span>
+    <span class="dir">shared/</span>
+      <span class="dir">utils/</span>
+        <span class="file">cep.utils.ts</span>          <span class="comment"># normalizeCep(), isCepValid() — funções puras, testáveis</span>
+  <span class="file">styles.scss</span>               <span class="comment"># Tokens CSS globais (mapeados de DESIGN.md)</span>
+  <span class="file">index.html</span>
+  <span class="file">main.ts</span>
+    </div>
+  </section>
+
+  <!-- COMPONENTES -->
+  <section id="componentes">
+    <h2><span class="num">08</span> Grafo de Componentes</h2>
+    <div class="diagram-card">
+      <div class="mermaid">
+graph LR
+    subgraph Presentation
+        CC["ConsultaComponent"]
+        CF["CepFormComponent"]
+        SP["StatusPanelComponent"]
+        AC["AddressCardComponent"]
+    end
+    subgraph Application
+        CS["CepService\nsignal QueryState\nsubmit reset"]
+    end
+    subgraph Infrastructure
+        CA["CepApiService\nquery Observable"]
+        BT["bff.types.ts"]
+    end
+    subgraph Shared
+        CU["cep.utils.ts\nnormalizeCep isCepValid"]
+    end
+    CC --> CF
+    CC --> SP
+    CC --> AC
+    CC -->|inject| CS
+    CF -->|inject + submit| CS
+    SP -->|read signal| CS
+    AC -->|"read signal + reset"| CS
+    CS -->|inject| CA
+    CA -->|import types| BT
+    CA -->|import utils| CU
+      </div>
+    </div>
+  </section>
+
+  <!-- MAPA DE CAPACIDADES -->
+  <section id="mapa">
+    <h2><span class="num">09</span> Mapa de Capacidades → Arquitetura</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Capacidade / FR-NFR</th><th>Mora em</th><th>Governado por</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="tag-pill fr">FR-1</span> Campo com máscara</td>
+            <td><code>CepFormComponent</code> + <code>cep.utils.ts</code></td>
+            <td><span class="tag-pill ad">AD-4</span> Conventions</td>
+          </tr>
+          <tr>
+            <td><span class="tag-pill fr">FR-2</span> Validação pré-consulta</td>
+            <td><code>CepService.submit()</code> + <code>isCepValid()</code></td>
+            <td><span class="tag-pill ad">AD-2</span> <span class="tag-pill ad">AD-4</span></td>
+          </tr>
+          <tr>
+            <td><span class="tag-pill fr">FR-3</span> Gatilho explícito (botão/Enter)</td>
+            <td><code>CepFormComponent</code> template</td>
+            <td><span class="tag-pill ad">AD-6</span> Conventions</td>
+          </tr>
+          <tr>
+            <td><span class="tag-pill fr">FR-4</span> Estado de carregamento</td>
+            <td><code>QueryState.loading</code> → <code>StatusPanelComponent</code></td>
+            <td><span class="tag-pill ad">AD-2</span> <span class="tag-pill ad">AD-3</span> <span class="tag-pill ad">AD-6</span></td>
+          </tr>
+          <tr>
+            <td><span class="tag-pill fr">FR-5</span> Apresentar endereço</td>
+            <td><code>QueryState.success</code> → <code>AddressCardComponent</code></td>
+            <td><span class="tag-pill ad">AD-2</span> <span class="tag-pill ad">AD-5</span></td>
+          </tr>
+          <tr>
+            <td><span class="tag-pill fr">FR-6</span> Erros distintos</td>
+            <td><code>QueryState.error(kind)</code> → <code>StatusPanelComponent</code></td>
+            <td><span class="tag-pill ad">AD-2</span> <span class="tag-pill ad">AD-5</span> Conventions</td>
+          </tr>
+          <tr>
+            <td><span class="tag-pill fr">FR-7</span> Copiar endereço</td>
+            <td><code>AddressCardComponent</code> (Clipboard API)</td>
+            <td><span class="tag-pill ad">AD-6</span> aria-live</td>
+          </tr>
+          <tr>
+            <td><span class="tag-pill fr">FR-8</span> Nova consulta</td>
+            <td><code>CepService.reset()</code> + <code>nativeElement.focus()</code></td>
+            <td><span class="tag-pill ad">AD-7</span> <span class="tag-pill ad">AD-6</span></td>
+          </tr>
+          <tr>
+            <td><span class="tag-pill fr">FR-9</span> Responsivo + tema</td>
+            <td>SCSS + media queries + prefers-color-scheme</td>
+            <td>Conventions (tokens SCSS)</td>
+          </tr>
+          <tr>
+            <td><span class="tag-pill nfr">NFR-1</span> Acessibilidade WCAG 2.2 AA</td>
+            <td>Todos os templates</td>
+            <td><span class="tag-pill ad">AD-6</span></td>
+          </tr>
+          <tr>
+            <td><span class="tag-pill nfr">NFR-4</span> Feedback em ≤ 100ms</td>
+            <td><code>CepService.submit()</code> seta <code>loading</code> sincronamente</td>
+            <td><span class="tag-pill ad">AD-2</span> <span class="tag-pill ad">AD-7</span></td>
+          </tr>
+          <tr>
+            <td><span class="tag-pill nfr">NFR-5</span> Contrato inválido ≠ sucesso</td>
+            <td><code>CepApiService</code></td>
+            <td><span class="tag-pill ad">AD-5</span></td>
+          </tr>
+          <tr>
+            <td><span class="tag-pill nfr">NFR-6</span> Sem resposta obsoleta</td>
+            <td><code>CepService</code> com switchMap</td>
+            <td><span class="tag-pill ad">AD-3</span></td>
+          </tr>
+          <tr>
+            <td><span class="tag-pill nfr">NFR-7</span> Normalização + sem injeção</td>
+            <td><code>CepApiService</code> + <code>cep.utils.ts</code></td>
+            <td><span class="tag-pill ad">AD-4</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- DEFERIDOS -->
+  <section id="deferidos">
+    <h2><span class="num">10</span> Decisões Deferidas</h2>
+
+    <div class="assumption" style="background:rgba(98,215,171,0.07);border-color:rgba(98,215,171,0.25);color:var(--success)">
+      <strong>✅ [RESOLVIDO]</strong> URL base do BFF via <code>environment.ts</code> — confirmado por Leo em 2026-07-12.
+      <code>CepApiService</code> lê <code>environment.bffBaseUrl</code> diretamente.
+      Arquivos: <code>src/environments/environment.ts</code> e <code>environment.prod.ts</code>.
+    </div>
+
+    <div class="assumption">
+      <strong>[ASSUMPTION]</strong> <code>provideHttpClient()</code> sem <code>withFetch()</code> por ora. SSR não é requisito do MVP; se for necessário no futuro, é uma mudança de configuração em <code>app.config.ts</code> sem impacto nas camadas acima.
+    </div>
+
+    <div class="deferred-grid">
+      <div class="deferred-card">
+        <div class="deferred-title">Estratégia de routing</div>
+        <div class="deferred-reason">Surface única; nenhuma navegação necessária no MVP.</div>
+      </div>
+      <div class="deferred-card">
+        <div class="deferred-title">Interceptor HTTP</div>
+        <div class="deferred-reason">Sem requisito de logging ou retry no MVP. <code>provideHttpClient()</code> deixa porta aberta.</div>
+      </div>
+      <div class="deferred-card">
+        <div class="deferred-title"><code>withFetch()</code> no HttpClient</div>
+        <div class="deferred-reason">SSR não é requisito. Adicionar quando/se SSR for necessário.</div>
+      </div>
+      <div class="deferred-card">
+        <div class="deferred-title">i18n / l10n</div>
+        <div class="deferred-reason">Não é requisito do MVP.</div>
+      </div>
+      <div class="deferred-card">
+        <div class="deferred-title">Telemetria e error tracking</div>
+        <div class="deferred-reason">Não é requisito do MVP.</div>
+      </div>
+      <div class="deferred-card">
+        <div class="deferred-title">Lazy-loading da feature</div>
+        <div class="deferred-reason">Single feature; overhead desnecessário agora.</div>
+      </div>
+      <div class="deferred-card">
+        <div class="deferred-title">Estratégia de branches e commits</div>
+        <div class="deferred-reason">Sem convenção confirmada no projeto.</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Consulta CEP MVP — Architecture Spine · 2026-07-12 · Gerado pela skill bmad-architecture
+  </footer>
+
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'dark',
+    themeVariables: {
+      primaryColor: '#122238',
+      primaryTextColor: '#F5F9FF',
+      primaryBorderColor: 'rgba(185,216,255,0.25)',
+      lineColor: '#6AB8FF',
+      secondaryColor: '#0e2039',
+      tertiaryColor: '#07111F',
+      edgeLabelBackground: '#07111F',
+      fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif',
+      fontSize: '13px'
+    }
+  });
+</script>
+</body>
+</html>
