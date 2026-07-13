@@ -1,0 +1,45 @@
+:host {
+  display: block;
+}
+
+.cep-form {
+  display: grid;
+  gap: 12px;
+}
+
+.cep-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.cep-field-shell {
+  display: grid;
+}
+
+.cep-field-shell input {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  font: inherit;
+}
+
+.cep-help,
+.cep-error {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.cep-error {
+  font-weight: 600;
+}
+
+.cep-submit {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 600;
+}

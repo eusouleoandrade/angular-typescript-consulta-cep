@@ -1,3 +1,10 @@
 import { Routes } from '@angular/router';
 
-export const routes: Routes = [];
+import { ConsultaComponent } from './features/consulta/consulta.component';
+
+export const routes: Routes = [
+  {
+    path: '',
+    component: ConsultaComponent,
+  },
+];

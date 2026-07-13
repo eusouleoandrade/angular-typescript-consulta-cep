@@ -1,0 +1,30 @@
+<form class="cep-form" novalidate (submit)="onSubmit($event)">
+  <label class="cep-label" for="cep-input">CEP</label>
+
+  <div class="cep-field-shell">
+    <input
+      #cepInput
+      id="cep-input"
+      name="cep"
+      type="text"
+      inputmode="numeric"
+      autocomplete="postal-code"
+      spellcheck="false"
+      maxlength="9"
+      [value]="formattedCep()"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="isInvalid() ? 'true' : null"
+      (input)="onInput($event)"
+      (paste)="onPaste($event)"
+      (keydown.enter)="onEnter($event)"
+    />
+  </div>
+
+  <p class="cep-help" id="cep-help">Digite um CEP com 8 números.</p>
+
+  @if (validationError()) {
+    <p class="cep-error" id="cep-error" role="alert">{{ validationError() }}</p>
+  }
+
+  <button class="cep-submit" type="submit">Consultar CEP</button>
+</form>

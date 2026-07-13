@@ -49,9 +49,9 @@ story_location: "_bmad-output/implementation-artifacts"
 
 development_status:
   epic-1: in-progress
-  1-1-setup-de-configuracao-camada-de-rede-bff-api-client-e-utilitarios-de-cep: ready-for-dev
-  1-2-orquestrador-de-estado-reativo-cepservice-com-controle-de-flow-rxjs: backlog
-  1-3-form-de-busca-de-cep-mascara-e-validacao-de-entrada: backlog
+  1-1-setup-de-configuracao-camada-de-rede-bff-api-client-e-utilitarios-de-cep: done
+  1-2-orquestrador-de-estado-reativo-cepservice-com-controle-de-flow-rxjs: done
+  1-3-form-de-busca-de-cep-mascara-e-validacao-de-entrada: done
   1-4-painel-de-status-de-consulta-e-exibicao-de-erros-da-api: backlog
   1-5-exibicao-de-endereco-encontrado-e-detalhes-tecnicos: backlog
   1-6-estilizacao-premium-glassmorphism-layout-orbit-e-temas-claro-escuro: backlog
