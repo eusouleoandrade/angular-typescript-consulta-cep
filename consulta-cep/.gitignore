@@ -44,7 +44,6 @@ __screenshots__/
 Thumbs.db
 
 # BMad System Files (Internal tools and configs)
-/.agent/
 /.agents/
 /.claude/
 /_bmad/
